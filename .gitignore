@@ -1,0 +1,26 @@
+# Data (large, downloaded from Kaggle, do not commit)
+data/raw/*.csv
+data/processed/
+
+# Trained artifacts (regenerate with `python -m src.train`)
+models/
+mlruns/
+mlartifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+kaggle.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
