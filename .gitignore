@@ -3,7 +3,11 @@ data/raw/*.csv
 data/processed/
 
 # Trained artifacts (regenerate with `python -m src.train`)
-models/
+# (the final model files are committed so the Streamlit Cloud demo can run without retraining)
+models/*
+!models/review_model.joblib
+!models/review_model_meta.json
+!models/ingredient_index.joblib
 mlruns/
 mlartifacts/
 
