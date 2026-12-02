@@ -1,6 +1,7 @@
 """Content-based product similarity from ingredient lists (TF-IDF + cosine similarity)."""
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass
 
 import joblib
@@ -12,10 +13,27 @@ from src.config import RECOMMENDER_PATH
 
 
 def split_ingredients(text: str) -> list[str]:
-    """Ingredient lists are comma-separated. Module-level so the fitted index pickles cleanly."""
+    """Turn an ingredient field into lowercase ingredient tokens.
+
+    Sephora stores the field as a Python list literal, e.g.
+    "['Capri Eau de Parfum:', 'Alcohol Denat., Parfum, Linalool']",
+    but plain comma-separated strings are also accepted.
+    Module-level so the fitted index pickles cleanly.
+    """
     if not isinstance(text, str):
         return []
-    return [t.strip().lower() for t in text.split(",") if t.strip()]
+    try:
+        parsed = ast.literal_eval(text)
+        parts = [str(p) for p in parsed] if isinstance(parsed, (list, tuple)) else [text]
+    except (ValueError, SyntaxError):
+        parts = [text]
+    tokens = []
+    for part in parts:
+        for tok in part.split(","):
+            tok = tok.strip().rstrip(":").strip().lower()
+            if tok:
+                tokens.append(tok)
+    return tokens
 
 
 @dataclass

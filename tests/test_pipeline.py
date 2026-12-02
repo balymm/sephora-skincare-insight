@@ -69,3 +69,9 @@ def test_ingredient_similarity_ranks_overlapping_products_first():
     top = index.similar_to_product(1, k=2)
     assert top.iloc[0]["product_id"] == 2
     assert split_ingredients("Water, Glycerin ,") == ["water", "glycerin"]
+
+
+def test_split_ingredients_handles_sephora_list_literal():
+    raw = "['Capri Eau de Parfum:', 'Alcohol Denat., Parfum, Linalool']"
+    assert split_ingredients(raw) == ["capri eau de parfum", "alcohol denat.", "parfum", "linalool"]
+    assert split_ingredients(None) == []

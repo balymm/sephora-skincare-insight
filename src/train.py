@@ -96,7 +96,8 @@ def main(sample: int | None = None) -> None:
         with mlflow.start_run(run_name=name):
             pipe = build_pipeline(clf)
             if grid:
-                search = GridSearchCV(pipe, grid, cv=3, scoring="average_precision", n_jobs=-1)
+                # n_jobs=1: parallel folds copy the big TF-IDF matrix and run out of memory on laptops
+                search = GridSearchCV(pipe, grid, cv=3, scoring="average_precision", n_jobs=1)
                 search.fit(X_train, y_train)
                 model = search.best_estimator_
                 mlflow.log_params({k: v for k, v in search.best_params_.items()})

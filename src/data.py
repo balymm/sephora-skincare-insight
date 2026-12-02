@@ -11,6 +11,16 @@ from src.config import DATA_DIR, POSITIVE_RATING_THRESHOLD, PRODUCTS_CSV, REVIEW
 # this is the single place to adapt them.
 REQUIRED_REVIEW_COLS = ["product_id", "rating", "review_text"]
 REQUIRED_PRODUCT_COLS = ["product_id", "ingredients", "primary_category", "price_usd"]
+REVIEW_USECOLS = {
+    "author_id",
+    "rating",
+    "submission_time",
+    "review_text",
+    "review_title",
+    "skin_type",
+    "product_id",
+    "price_usd",
+}
 
 
 class DataNotFoundError(FileNotFoundError):
@@ -34,7 +44,11 @@ def load_reviews() -> pd.DataFrame:
         raise DataNotFoundError(
             f"Не найдены файлы {REVIEWS_GLOB} в {DATA_DIR}. См. раздел «Данные» в README."
         )
-    df = pd.concat((pd.read_csv(p) for p in paths), ignore_index=True)
+    # Read only the columns the pipeline uses: the full file is ~1M rows and memory matters.
+    df = pd.concat(
+        (pd.read_csv(p, usecols=lambda c: c in REVIEW_USECOLS, low_memory=False) for p in paths),
+        ignore_index=True,
+    )
     _check_columns(df, REQUIRED_REVIEW_COLS, "reviews_*.csv")
     return df
 
@@ -65,7 +79,9 @@ def clean_reviews(reviews: pd.DataFrame) -> pd.DataFrame:
 
 def join_products(reviews: pd.DataFrame, products: pd.DataFrame) -> pd.DataFrame:
     """Attach product category and price. Price from products wins if both exist."""
-    prod = products[["product_id", "ingredients", "primary_category", "price_usd"]].drop_duplicates("product_id")
+    # Ingredients are not joined here: long strings would bloat the 1M-row table.
+    # The recommender reads them directly from product_info.csv.
+    prod = products[["product_id", "primary_category", "price_usd"]].drop_duplicates("product_id")
     prod = prod.rename(columns={"price_usd": "product_price_usd"})
     df = reviews.merge(prod, on="product_id", how="left")
     if "price_usd" in df.columns:

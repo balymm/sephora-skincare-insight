@@ -31,7 +31,8 @@ def to_model_frame(df: pd.DataFrame) -> pd.DataFrame:
     out["primary_category"] = df["primary_category"].fillna("unknown").astype(str)
     price = pd.to_numeric(df["price_usd"], errors="coerce").fillna(0).clip(lower=0)
     out["price_log"] = np.log1p(price)
-    out["review_words"] = out[TEXT_COL].str.split().str.len().fillna(0)
+    # count non-space runs without building a token list per review (memory-friendly)
+    out["review_words"] = out[TEXT_COL].str.count(r"\S+").fillna(0)
     return out[MODEL_INPUT_COLS]
 
 
