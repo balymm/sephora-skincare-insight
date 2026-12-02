@@ -1,0 +1,12 @@
+2026/12/02 18:36:43 INFO mlflow.tracking.fluent: Experiment with name 'sephora-review-sentiment' does not exist. Creating a new experiment.
+baseline_majority      val PR-AUC=0.8208  F1=0.9016  train-val gap=0.0000
+logreg                 val PR-AUC=0.9956  F1=0.9661  train-val gap=0.0029
+linear_svc             val PR-AUC=0.9955  F1=0.9645  train-val gap=0.0021
+sgd_modified_huber     val PR-AUC=0.9941  F1=0.9559  train-val gap=0.0028
+
+Выбрана модель: logreg. Test PR-AUC=0.9956, F1=0.9659
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+Сохранено: C:\Users\Asus\Desktop\Balym-Janym\Data Mining\final-project\models\review_model.joblib, индекс рекомендаций обновлён.
+EXIT=0

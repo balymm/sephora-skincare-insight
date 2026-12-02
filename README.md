@@ -2,7 +2,7 @@
 
 Проект по курсу **Data Mining (Final Project)**, KBTU. Тип задачи: **Text Mining и NLP** (раздел D).
 
-**Команда:** ФИО участника 1, ФИО участника 2, ФИО участника 3 *(заполнить)*
+**Команда:** Sekenova Balym 23B031433, Utemuratova Zhaniya, Yermek Daryn
 
 ## 1. Постановка задачи
 
@@ -28,7 +28,7 @@
 
 - **Источник:** Kaggle, [nadyinky/sephora-products-and-skincare-reviews](https://www.kaggle.com/datasets/nadyinky/sephora-products-and-skincare-reviews)
 - **Файлы:** `product_info.csv` (описание продуктов и состав), `reviews_*.csv` (отзывы, разбиты на части)
-- **Размер:** *(заполнить после загрузки: число отзывов, число признаков)*
+- **Размер:** 1 092 444 отзыва после очистки; доля положительных (`label = 1`) — 82.1%. На вход модели подаётся 5 признаков (`text`, `skin_type`, `primary_category`, `price_log`, `review_words`), после векторизации — 100 008 признаков (100 000 TF-IDF + 6 OneHot + 2 числовых).
 - **Целевая переменная:** `label` = 1, если `rating >= 4`, иначе 0. Классы несбалансированы, поэтому используются `class_weight="balanced"` и метрики PR-AUC и F1.
 - **Исключённые признаки (утечка):** `is_recommended`, `helpfulness`, `total_*_feedback_count`. Эти поля появляются только после прочтения отзыва, поэтому использовать их для предсказания нельзя.
 
@@ -52,6 +52,8 @@ final-project/
 ├── data/
 │   └── raw/                 # сюда кладутся CSV с Kaggle (не коммитятся)
 ├── models/                  # создаётся при обучении (не коммитится)
+├── logs/
+│   └── train_full.log       # вывод обучения на полных данных
 ├── scripts/
 │   └── download_data.py     # загрузка датасета через kagglehub
 ├── src/
@@ -136,16 +138,23 @@ streamlit run app/streamlit_app.py
 
 ## 7. Результаты
 
-*(Заполнить после запуска `python -m src.train` на полных данных. Таблица берётся из `models/review_model_meta.json` и MLflow.)*
+Обучение на полных данных (`python -m src.train`, без подвыборки, 1 092 444 отзыва). Числа взяты из `logs/train_full.log` и `models/review_model_meta.json`.
 
-| Модель | Val PR-AUC | Val F1 | Train–Val gap |
+| Модель | Val PR-AUC | Val F1 | Train–Val gap (PR-AUC) |
 |---|---|---|---|
-| baseline_majority | | | |
-| logreg | | | |
-| linear_svc | | | |
-| sgd_modified_huber | | | |
+| baseline_majority | 0.8208 | 0.9016 | 0.0000 |
+| logreg | **0.9956** | **0.9661** | 0.0029 |
+| linear_svc | 0.9955 | 0.9645 | 0.0021 |
+| sgd_modified_huber | 0.9941 | 0.9559 | 0.0028 |
 
-**Выбранная модель:** *(заполнить)*. **Test:** *(заполнить)*.
+PR-AUC baseline равен доле положительного класса (0.82), поэтому сравнивать модели нужно с этим уровнем. Разрыв между train и validation у всех моделей меньше 0.003: переобучения нет.
+
+**Выбранная модель:** `logreg` (Logistic Regression, `C=4.0`), выбрана по validation PR-AUC.
+
+| Выборка | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|
+| Validation | 0.9453 | 0.9834 | 0.9494 | 0.9661 | 0.9823 | 0.9956 |
+| Test | 0.9451 | 0.9837 | 0.9488 | 0.9659 | 0.9825 | 0.9956 |
 
 ## 8. Деплой
 
