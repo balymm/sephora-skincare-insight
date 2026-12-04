@@ -12,13 +12,13 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 from fastapi import FastAPI, HTTPException  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from src.predict import predict_review  # noqa: E402
+from src.predict import available_versions, default_version, model_info, predict_review  # noqa: E402
 from src.recommend import load_index  # noqa: E402
 
 app = FastAPI(
     title="Sephora review insight API",
-    description="Предсказание тональности отзыва и поиск похожих средств по составу.",
-    version="1.0.0",
+    description="Предсказание тональности отзыва (версии v1 и v2) и поиск похожих средств по составу.",
+    version="2.0.0",
 )
 
 
@@ -27,7 +27,8 @@ class ReviewIn(BaseModel):
     title: str = Field("", max_length=200)
     skin_type: str = Field("unknown", max_length=50)
     price_usd: float = Field(0.0, ge=0)
-    primary_category: str = Field("unknown", max_length=100)
+    product_subcategory: str = Field("unknown", max_length=100, examples=["Moisturizers"])
+    version: str | None = Field(None, examples=["v2"], description="v1 или v2; по умолчанию — новейшая доступная")
 
 
 class IngredientsIn(BaseModel):
@@ -37,7 +38,13 @@ class IngredientsIn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "available_versions": available_versions(), "default_version": _default_or_none()}
+
+
+@app.get("/versions")
+def versions():
+    """Every served model version with its threshold, test metrics and the code commit it came from."""
+    return [model_info(v) for v in available_versions()]
 
 
 @app.post("/predict")
@@ -48,9 +55,12 @@ def predict(review: ReviewIn):
             title=review.title,
             skin_type=review.skin_type,
             price_usd=review.price_usd,
-            primary_category=review.primary_category,
+            product_subcategory=review.product_subcategory,
+            version=review.version,
         )
-    except FileNotFoundError as exc:
+    except ValueError as exc:  # unknown version
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:  # version not trained yet
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
@@ -62,3 +72,10 @@ def similar(body: IngredientsIn):
         raise HTTPException(status_code=503, detail="Индекс не найден, запустите src.train") from exc
     result = index.similar_to_ingredients(body.ingredients, k=body.k)
     return result.to_dict(orient="records")
+
+
+def _default_or_none():
+    try:
+        return default_version()
+    except FileNotFoundError:
+        return None
