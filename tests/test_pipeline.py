@@ -35,19 +35,21 @@ def test_join_products_attaches_category_and_price():
         {
             "product_id": [1, 2],
             "ingredients": ["Water, Glycerin", "Aqua, Niacinamide"],
-            "primary_category": ["Moisturizers", "Serums"],
+            "primary_category": ["Skincare", "Skincare"],
+            "secondary_category": ["Moisturizers", "Treatments"],
             "price_usd": [30.0, 55.0],
         }
     )
     joined = join_products(reviews, products)
-    assert "primary_category" in joined.columns
+    assert "product_subcategory" in joined.columns
+    assert set(joined["product_subcategory"]) == {"Moisturizers", "Treatments"}
     assert joined["price_usd"].notna().all()
 
 
 def test_model_frame_has_expected_columns_and_no_leakage():
     df = clean_reviews(_raw_reviews())
     df["price_usd"] = 20.0
-    df["primary_category"] = "Moisturizers"
+    df["product_subcategory"] = "Moisturizers"
     frame = to_model_frame(df)
     assert list(frame.columns) == MODEL_INPUT_COLS
     assert (frame["review_words"] >= 0).all()
@@ -69,6 +71,45 @@ def test_ingredient_similarity_ranks_overlapping_products_first():
     top = index.similar_to_product(1, k=2)
     assert top.iloc[0]["product_id"] == 2
     assert split_ingredients("Water, Glycerin ,") == ["water", "glycerin"]
+
+
+def test_best_threshold_separates_classes_and_default_rules():
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.svm import LinearSVC
+
+    from src.train import best_threshold, default_threshold
+
+    y = np.array([0, 0, 0, 1, 1, 1])
+    score = np.array([0.1, 0.2, 0.45, 0.5, 0.8, 0.9])
+    thr, f1 = best_threshold(y, score)
+    assert 0.45 < thr <= 0.5  # first threshold with perfect F1 on this toy data
+    assert f1 == 1.0
+    assert default_threshold(LogisticRegression()) == 0.5
+    assert default_threshold(LinearSVC()) == 0.0
+
+
+def test_preprocessor_builds_word_and_char_features():
+    import pandas as pd
+
+    from src.features import build_preprocessor, to_model_frame
+
+    rows = pd.DataFrame(
+        {
+            "review_title": ["great", "awful"] * 10,
+            "review_text": ["moisturizer feels lovely", "this is terrible shit"] * 10,
+            "skin_type": ["dry", "oily"] * 10,
+            "product_subcategory": ["Moisturizers", "Serums"] * 10,
+            "price_usd": [20.0, 40.0] * 10,
+        }
+    )
+    X = to_model_frame(rows)
+    pre = build_preprocessor(use_char=True, max_word_features=500, max_char_features=500)
+    # min_df=5 in the char vectorizer needs a larger sample; relax it only for this smoke test
+    pre.set_params(text__char__min_df=1)
+    matrix = pre.fit_transform(X)
+    assert matrix.shape[0] == 20
+    assert matrix.shape[1] > 10
 
 
 def test_split_ingredients_handles_sephora_list_literal():

@@ -7,6 +7,8 @@ data/processed/
 models/*
 !models/review_model.joblib
 !models/review_model_meta.json
+!models/review_model_v2.joblib
+!models/review_model_v2_meta.json
 !models/ingredient_index.joblib
 mlruns/
 mlartifacts/

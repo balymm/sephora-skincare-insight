@@ -10,7 +10,7 @@ from src.config import DATA_DIR, POSITIVE_RATING_THRESHOLD, PRODUCTS_CSV, REVIEW
 # Columns the pipeline relies on. If the downloaded Kaggle files use other names,
 # this is the single place to adapt them.
 REQUIRED_REVIEW_COLS = ["product_id", "rating", "review_text"]
-REQUIRED_PRODUCT_COLS = ["product_id", "ingredients", "primary_category", "price_usd"]
+REQUIRED_PRODUCT_COLS = ["product_id", "ingredients", "primary_category", "secondary_category", "price_usd"]
 REVIEW_USECOLS = {
     "author_id",
     "rating",
@@ -81,8 +81,11 @@ def join_products(reviews: pd.DataFrame, products: pd.DataFrame) -> pd.DataFrame
     """Attach product category and price. Price from products wins if both exist."""
     # Ingredients are not joined here: long strings would bloat the 1M-row table.
     # The recommender reads them directly from product_info.csv.
-    prod = products[["product_id", "primary_category", "price_usd"]].drop_duplicates("product_id")
-    prod = prod.rename(columns={"price_usd": "product_price_usd"})
+    # primary_category is always "Skincare" for reviewed products (the dataset only covers
+    # skincare reviews), so the informative level is secondary_category: Moisturizers, Cleansers, ...
+    prod = products[["product_id", "primary_category", "secondary_category", "price_usd"]]
+    prod = prod.drop_duplicates("product_id")
+    prod = prod.rename(columns={"price_usd": "product_price_usd", "secondary_category": "product_subcategory"})
     df = reviews.merge(prod, on="product_id", how="left")
     if "price_usd" in df.columns:
         df["price_usd"] = df["product_price_usd"].fillna(df["price_usd"])
