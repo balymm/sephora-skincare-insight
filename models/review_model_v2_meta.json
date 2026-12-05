@@ -1,0 +1,78 @@
+{
+  "version": "v2",
+  "created_utc": "2026-12-04T19:53:59+00:00",
+  "selected_model": "logreg",
+  "features": "word+char TF-IDF",
+  "decision_threshold": 0.26126893309831456,
+  "threshold_rule": "maximise F1 on validation set",
+  "n_rows": 1092444,
+  "label_positive_share": 0.8208191907319734,
+  "validation": {
+    "threshold": 0.26126893309831456,
+    "accuracy": 0.9552319869162187,
+    "precision": 0.9709021158731217,
+    "recall": 0.9746700866138805,
+    "f1": 0.9727824525473784,
+    "roc_auc": 0.9829704471243734,
+    "pr_auc": 0.9957457569162061
+  },
+  "test": {
+    "threshold": 0.26126893309831456,
+    "accuracy": 0.9560558257611356,
+    "precision": 0.9719437689068153,
+    "recall": 0.9745957399353183,
+    "f1": 0.9732679478945864,
+    "roc_auc": 0.9832200552983617,
+    "pr_auc": 0.9958139562093029
+  },
+  "test_with_default_threshold": {
+    "threshold": 0.5,
+    "accuracy": 0.9474695942441126,
+    "precision": 0.9840293423349301,
+    "recall": 0.9514441842310695,
+    "f1": 0.9674624654137498,
+    "roc_auc": 0.9832200552983617,
+    "pr_auc": 0.9958139562093029
+  },
+  "candidates_val": {
+    "baseline_majority": {
+      "threshold": 0.5,
+      "accuracy": 0.8208181024855523,
+      "precision": 0.8208181024855523,
+      "recall": 1.0,
+      "f1": 0.901592642741276,
+      "roc_auc": 0.5,
+      "pr_auc": 0.8208181024855523
+    },
+    "logreg": {
+      "threshold": 0.26126893309831456,
+      "accuracy": 0.9552319869162187,
+      "precision": 0.9709021158731217,
+      "recall": 0.9746700866138805,
+      "f1": 0.9727824525473784,
+      "roc_auc": 0.9829704471243734,
+      "pr_auc": 0.9957457569162061
+    },
+    "linear_svc": {
+      "threshold": -0.34067225019817615,
+      "accuracy": 0.9553052170357668,
+      "precision": 0.9706537587613148,
+      "recall": 0.9750269506709788,
+      "f1": 0.9728354400332324,
+      "roc_auc": 0.9829431501293379,
+      "pr_auc": 0.9957297605864224
+    }
+  },
+  "v1_reference": {
+    "v1_selected_model": "logreg",
+    "v1_test_accuracy": 0.9450896153587971,
+    "v1_test_precision": 0.9836977886030971,
+    "v1_test_recall": 0.9488271811456823,
+    "v1_test_f1": 0.9659478811089834,
+    "v1_test_roc_auc": 0.9824885998995359,
+    "v1_test_pr_auc": 0.9956227011151407
+  },
+  "sample": null,
+  "code_commit": "8160af1+dirty",
+  "log_file": "logs\\train_v2_20261204_211851.log"
+}

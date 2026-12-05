@@ -1,220 +1,365 @@
-# Skincare Insight: анализ отзывов Sephora и поиск похожих средств
+# Skincare Insight: Sephora Review Sentiment and Ingredient Similarity
 
-Проект по курсу **Data Mining (Final Project)**, KBTU. Тип задачи: **Text Mining и NLP** (раздел D).
+Final project for the **Data Mining** course at KBTU. Task type: **Text Mining and NLP** (section D).
 
-**Команда:** Sekenova Balym 23B031433, Utemuratova Zhaniya, Yermek Daryn
+**Team:** Sekenova Balym (23B031433), Utemuratova Zhaniya, Yermek Daryn
 
-## 1. Постановка задачи
+---
 
-Покупатели косметики опираются на отзывы, но отзывов много и они неструктурированы. Проект решает две задачи:
+## 1. Problem Statement
 
-1. **Классификация тональности отзыва.** По тексту отзыва, типу кожи, цене и категории предсказывается, будет ли отзыв положительным (рейтинг 4–5) или отрицательным (рейтинг 1–3).
-2. **Поиск похожих средств по составу.** Средства сравниваются по списку ингредиентов через TF-IDF и косинусное сходство.
+Cosmetics shoppers rely on reviews, but reviews are numerous, unstructured and uneven in quality. This project addresses two problems:
 
-**Цели проекта**
-- Построить воспроизводимый пайплайн от сырых CSV до модели и демо.
-- Сравнить baseline и три линейных классификатора на TF-IDF признаках.
-- Проверить переобучение и выбрать модель без утечки тестовой выборки.
-- Показать результат в API и Streamlit-приложении.
+1. **Review sentiment classification.** Given the review text, skin type, price and product subcategory, predict whether a review is positive (rating 4–5) or negative (rating 1–3).
+2. **Ingredient-based product similarity.** Products are compared by their ingredient lists using TF-IDF over ingredient tokens and cosine similarity.
 
-**Исследовательские вопросы**
-- RQ1: Насколько текст отзыва сам по себе предсказывает тональность, без учёта цены и категории?
-- RQ2: Даёт ли тип кожи и цена прирост качества сверх текста?
-- RQ3: Совпадают ли похожие по составу средства по тональности отзывов?
+**Project goals**
+- Build a reproducible pipeline from raw CSV files to a trained model and a deployed demo.
+- Compare a majority-class baseline with three linear classifiers on TF-IDF features.
+- Guard against overfitting and keep the test set out of every selection decision.
+- Expose the model through a REST API and a Streamlit application, with two model versions side by side.
 
-*(Уточнить после обучения на полных данных.)*
+**Research questions**
 
-## 2. Данные
+| # | Question | Status in this version |
+|---|---|---|
+| RQ1 | How much of the sentiment signal is carried by the review text alone? | Not isolated yet. The reported models use text plus metadata. A text-only ablation is listed under future work. |
+| RQ2 | Do skin type and product subcategory add signal beyond the text? | Not isolated yet. Same reason as RQ1. |
+| RQ3 | Do products with similar ingredient lists receive similar sentiment? | Not evaluated. The recommender is implemented, but no sentiment-consistency analysis has been run. |
 
-- **Источник:** Kaggle, [nadyinky/sephora-products-and-skincare-reviews](https://www.kaggle.com/datasets/nadyinky/sephora-products-and-skincare-reviews)
-- **Файлы:** `product_info.csv` (описание продуктов и состав), `reviews_*.csv` (отзывы, разбиты на части)
-- **Размер:** 1 092 444 отзыва после очистки; доля положительных (`label = 1`) — 82.1%. На вход модели подаётся 5 признаков (`text`, `skin_type`, `primary_category`, `price_log`, `review_words`), после векторизации — 100 008 признаков (100 000 TF-IDF + 6 OneHot + 2 числовых).
-- **Целевая переменная:** `label` = 1, если `rating >= 4`, иначе 0. Классы несбалансированы, поэтому используются `class_weight="balanced"` и метрики PR-AUC и F1.
-- **Исключённые признаки (утечка):** `is_recommended`, `helpfulness`, `total_*_feedback_count`. Эти поля появляются только после прочтения отзыва, поэтому использовать их для предсказания нельзя.
+---
 
-Данные **не хранятся в репозитории** (см. `.gitignore`). Есть два способа их получить: вручную или через скрипт.
+## 2. Data
 
-**Вариант A: вручную.** Скачайте датасет с Kaggle и положите все CSV в папку `data/raw/`.
+- **Source:** Kaggle, [nadyinky/sephora-products-and-skincare-reviews](https://www.kaggle.com/datasets/nadyinky/sephora-products-and-skincare-reviews)
+- **Files:** `product_info.csv` (product metadata and ingredient lists), `reviews_*.csv` (review text, rating, author, date and feedback counts, split across several files).
+- **Size after cleaning:** 1,092,444 reviews. The positive class share is **82.08%**.
+- **Target:** `label = 1` if `rating >= 4`, otherwise `label = 0`.
+- **Class imbalance:** handled with `class_weight="balanced"` in all linear models, and evaluated with PR-AUC and F1 rather than accuracy.
 
-**Вариант B: скриптом.** Нужен токен Kaggle (файл `kaggle.json` в `%USERPROFILE%\.kaggle\` на Windows или `~/.kaggle/` на macOS/Linux):
+### 2.1 Leakage control
+
+Some review columns are only known after a reader has already judged the review. They are excluded from the feature set:
+
+- `is_recommended`: the reviewer's own recommendation, which is almost a copy of the label.
+- `helpfulness`: votes that arrive after publication.
+- `total_*_feedback_count`: the same kind of post-hoc signal.
+
+`tests/test_pipeline.py` includes a check that the model input frame contains none of these columns.
+
+### 2.2 Scope of the data
+
+The dataset covers only the **Skincare** category: 2,351 of the 8,494 products in `product_info.csv`. Every review therefore has `primary_category = Skincare`, which is constant and was dropped (see 3.2). Conclusions apply to skincare, not to cosmetics in general.
+
+### 2.3 Obtaining the data
+
+The raw CSV files are **not stored in the repository** (see `.gitignore`). Two options:
+
+**Option A: manual.** Download the dataset from Kaggle and place all CSV files in `data/raw/`.
+
+**Option B: script.** Requires a Kaggle API token (`kaggle.json` in `%USERPROFILE%\.kaggle\` on Windows, or `~/.kaggle/` on macOS and Linux):
+
 ```bash
 python scripts/download_data.py
 ```
 
-## 3. Структура проекта
+---
 
-```
-final-project/
-├── README.md                # этот файл
-├── CONTRIBUTIONS.md         # вклад каждого участника
-├── requirements.txt         # зависимости
-├── .gitignore
-├── data/
-│   └── raw/                 # сюда кладутся CSV с Kaggle (не коммитятся)
-├── models/                  # итоговая модель и индекс (закоммичены для демо; пересоздаются src.train)
-├── logs/
-│   ├── train_full.log       # вывод обучения v1 на полных данных
-│   └── train_v2_<дата>.log  # вывод каждого запуска v2 (создаётся автоматически)
-├── reports/                 # карточка модели v2, ошибки v2: CSV и JSON-сводка
-├── scripts/
-│   └── download_data.py     # загрузка датасета через kagglehub
-├── src/
-│   ├── config.py            # пути и константы
-│   ├── data.py              # загрузка, очистка, объединение таблиц
-│   ├── features.py          # инженерия признаков и препроцессинг
-│   ├── train.py             # обучение, сравнение моделей, MLflow
-│   ├── predict.py           # инференс для API и приложения (порог берётся из метаданных модели)
-│   ├── error_analysis.py    # анализ ошибок v2 на тестовой выборке (без переобучения)
-│   └── recommend.py         # TF-IDF + косинусное сходство по составу
-├── app/
-│   ├── api.py               # FastAPI-сервис
-│   └── streamlit_app.py     # Streamlit-демо
-└── tests/
-    └── test_pipeline.py     # тесты очистки, признаков и рекомендаций
-```
+## 3. Methodology
 
-## 4. Установка
+### 3.1 Cleaning (`src/data.py`)
 
-Требуется Python 3.10 или новее.
+1. Drop exact duplicates on (`product_id`, `author_id`, `submission_time`, `review_text`).
+2. Drop rows with a missing or invalid rating and rows with empty review text.
+3. Create the binary label from the rating.
+4. Join product metadata on `product_id`. From the product table the pipeline keeps `secondary_category` (renamed to `product_subcategory`) and `price_usd`. Ingredient lists are not joined into the review table, which keeps memory use within a laptop budget.
 
-```bash
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS / Linux:
-source .venv/bin/activate
+Memory note: the full review table is loaded with `usecols` restricted to the columns the model needs. Word counts are computed with `str.count(r"\S+")` rather than by building token lists, because the naive approach ran out of memory on the full data.
 
-pip install -r requirements.txt
-```
+### 3.2 Feature engineering (`src/features.py`)
 
-## 5. Порядок запуска
+Model input columns:
 
-Выполняйте команды из корня проекта в указанном порядке.
+| Column | Type | Construction |
+|---|---|---|
+| `text` | free text | Review title and body concatenated with a space. Missing values become empty strings. |
+| `skin_type` | categorical | Missing values replaced with `unknown`, then one-hot encoded. |
+| `product_subcategory` | categorical | From `secondary_category` (e.g. Moisturizers, Cleansers, Treatments), missing replaced with `unknown`, then one-hot encoded. |
+| `price_log` | numeric | `log(1 + price_usd)`, because price is strongly right-skewed. Standardised. |
+| `review_words` | numeric | Number of whitespace-separated tokens in the review text. Standardised. |
 
-```bash
-# 1. Данные: вручную положите CSV в data/raw/ или выполните скрипт
-python scripts/download_data.py
+Why `primary_category` was dropped: it is the same value (`Skincare`) for every row, so it carries no information. `secondary_category` replaces it as the product-type feature.
 
-# 2. Тесты: проверка очистки, признаков и рекомендаций
-pytest -q
+**Text representation**
 
-# 3. Обучение v2: word + char признаки, порог по валидации, сравнение моделей
-python -m src.train
-#    быстрая проверка на подвыборке:  python -m src.train --sample 20000
-#    только word-признаки (как v1):   python -m src.train --no-char
+| Version | Representation | Parameters |
+|---|---|---|
+| v1 | Word TF-IDF | unigrams and bigrams, `min_df=3`, `max_features=100,000`, `sublinear_tf=True`, `strip_accents="unicode"` |
+| v2 | Word TF-IDF **and** character TF-IDF (`char_wb`) | as v1 for words; characters `ngram_range=(3, 5)`, `min_df=5`, `max_features=100,000` |
 
-# 4. Анализ ошибок v2 на тестовой выборке (нужен шаг 3; модель не переобучается)
-python -m src.error_analysis
+Character n-grams are added in v2 because reviews are short, informal and often contain typos, slang and abbreviations. Character n-grams still match "moisturiser" and "moisturizer", or "gooood", where word tokens do not match.
 
-# 5. Просмотр экспериментов MLflow (необязательно)
-mlflow ui          # открыть http://127.0.0.1:5000
+The final feature matrix has up to 200,000 text columns (word plus character) plus the one-hot columns and the two numeric columns.
 
-# 6. Деплой: API
-uvicorn app.api:app --reload      # документация: http://127.0.0.1:8000/docs
+### 3.3 Data splitting
 
-# 7. Деплой: демо
-streamlit run app/streamlit_app.py
-```
+- **Stratified** split by `label`, 70 / 15 / 15 (train / validation / test), with `random_state = 42`.
+- Approximate sizes: 764,710 train, 163,867 validation, 163,867 test.
+- The same `make_splits` function is used by training and by error analysis, so the test set is identical across steps.
 
-Шаг 3 создаёт `models/review_model_v2.joblib`, `models/review_model_v2_meta.json`, `reports/model_card_v2.md`, лог в `logs/` и `models/ingredient_index.joblib`. В метаданных записаны версия, порог, хеш git-коммита кода и путь к логу, так что по артефактам видно, какой код и какие данные дали модель. Демо и API обслуживают обе версии: в Streamlit выбор в боковой панели, в API поле `version` в запросе (`GET /versions` показывает доступные). Если v2 не обучена, доступна только v1. Шаг 4 пишет отчёты в `reports/`.
+### 3.4 Models and hyperparameter search (`src/train.py`)
 
-Полное обучение v2 на ноутбуке может занять около двух часов. Для быстрой проверки используйте `--sample`.
+| Candidate | Estimator | Search grid | Notes |
+|---|---|---|---|
+| Baseline | `DummyClassifier(strategy="most_frequent")` | none | Reference point. Its PR-AUC equals the positive share (0.82). |
+| Logistic Regression | `LogisticRegression(class_weight="balanced", solver="liblinear", max_iter=2000)` | `C` in {0.5, 1.0, 4.0} | Probability output. |
+| Linear SVM | `LinearSVC(class_weight="balanced", max_iter=5000)` | `C` in {0.1, 0.5, 1.0} | Decision-function output. |
 
-## 6. Методология
+- Hyperparameters are chosen with **`GridSearchCV`, 3 folds, scoring = average precision (PR-AUC)**, run **on the training split only**. The validation split is not used for `C`.
+- v1 also trained an SGD classifier with modified Huber loss. It was the weakest candidate (validation F1 0.9559) and was removed in v2 to save training time.
 
-**Предобработка**
-- Удаление дубликатов по (товар, автор, дата, текст) и пустых или некорректных отзывов.
-- Пропуски `skin_type` заменяются на `unknown`.
-- Цена логарифмируется (`log(1+x)`), так как распределение сильно скошено вправо.
-- Текст: заголовок и тело отзыва. В v2 два набора признаков: word TF-IDF (униграммы и биграммы) и char_wb TF-IDF (n-граммы длиной 3–5). Символьные n-граммы устойчивы к опечаткам и сленгу.
+### 3.5 Model selection
 
-**Инженерия признаков**
-- `review_words`: длина отзыва в словах (короткие отзывы несут меньше сигнала).
-- `price_log`: логарифм цены.
-- OneHot для `skin_type` и `product_subcategory`.
-- `primary_category` в модели не используется: все отзывы датасета относятся к `Skincare`, признак константный. Вместо него берётся `secondary_category` (Moisturizers, Cleansers, Treatments и т. д.).
+Among the fitted candidates, the model with the highest **validation PR-AUC** is selected. PR-AUC is used because the classes are imbalanced: a model that always predicts "positive" already reaches 82% accuracy, while PR-AUC is measured against the positive-class baseline.
 
-**Модели (v2)**
-- Baseline: мажоритарный класс.
-- Logistic Regression и LinearSVC, подбор `C` через `GridSearchCV` на обучающей выборке с 3 фолдами.
-- SGD из v1 убран: он был самым слабым (val F1 0.956) и добавлял время обучения.
+### 3.6 Decision threshold (v2)
 
-**Порог решения (v2)**
-- По умолчанию модель относит отзыв к положительному классу при вероятности 0.5 (у LinearSVC при margin 0). При дисбалансе 82/18 это неудачный порог.
-- В v2 порог подбирается на **валидационной выборке** так, чтобы максимизировать F1. Тест в подборе не участвует.
-- Порог сохраняется в `models/review_model_v2_meta.json` и используется в API и демо.
-- Это посттрейнинговая обработка: веса модели не меняются.
+Default thresholds are poor for this data:
 
-**Версии**
-- **v1:** word TF-IDF, порог по умолчанию, четыре модели (включая SGD). Артефакты `models/review_model.joblib` и `models/review_model_meta.json`.
-- **v2:** word + char TF-IDF, порог по валидации, три модели. Артефакты `models/review_model_v2.joblib` и `models/review_model_v2_meta.json`. Все запуски в MLflow помечены тегом `model_version=v2`, а метрики v1 из метаданных записываются рядом для сравнения.
+- Logistic Regression predicts "positive" at probability 0.5, which is tuned for balanced classes. With 82% positives, a lower threshold recovers more negatives at little cost.
+- LinearSVC uses decision value 0, which has the same issue.
 
-**Разбиение и оценка**
-- Стратифицированное разбиение 70 / 15 / 15 (train / validation / test).
-- Выбор модели только по validation PR-AUC.
-- Тестовая выборка используется **один раз**, в конце.
-- Проверка переобучения: разница train и validation PR-AUC (`overfit_gap_pr_auc` в MLflow).
+In v2 the threshold is chosen on the **validation split** to maximise F1, using `precision_recall_curve`. The test split is never used to choose it. The threshold is stored in `models/review_model_v2_meta.json` and applied by the API and the demo.
 
-**Метрики:** accuracy, precision, recall, F1, ROC-AUC, PR-AUC.
+Threshold selection is **post-training processing**: model weights are not changed. Retraining with different features, as in the char-n-gram addition, is treated as tuning and produces a new model version.
 
-## 7. Результаты
+### 3.7 Evaluation
 
-Обучение на полных данных (`python -m src.train`, без подвыборки, 1 092 444 отзыва). Числа взяты из `logs/train_full.log` и `models/review_model_meta.json`.
+- Metrics: accuracy, precision, recall, F1, ROC-AUC, PR-AUC.
+- Overfitting check: the gap between train and validation PR-AUC (`train − validation`) is logged for every candidate. A small gap indicates no meaningful overfitting.
+- The **test split is evaluated once**, for the selected model, after all selection is complete.
+- Error analysis (`src/error_analysis.py`) recomputes the test predictions of the saved v2 model without retraining. It groups errors by review length, skin type and product subcategory, and writes the false positives and false negatives to CSV.
 
-| Модель | Val PR-AUC | Val F1 | Train–Val gap (PR-AUC) |
+### 3.8 Versioning and reproducibility
+
+- **v1:** word TF-IDF, default threshold, four candidates including SGD. Artefacts: `models/review_model.joblib`, `models/review_model_meta.json`.
+- **v2:** word plus character TF-IDF, validation-tuned threshold, three candidates. Artefacts: `models/review_model_v2.joblib`, `models/review_model_v2_meta.json`, `reports/model_card_v2.md`.
+- Each v2 training run writes a timestamped log to `logs/train_v2_<timestamp>.log`.
+- The metadata records the git commit of the code that produced the model (`code_commit`, with `+dirty` if the working tree had uncommitted changes), the features, the threshold rule and the log file name.
+- MLflow experiment `sephora-review-sentiment`: each run is tagged `model_version`, and the v1 metrics are logged as a reference.
+
+### 3.9 Ingredient similarity (`src/recommend.py`)
+
+1. Parse the `ingredients` field. Sephora stores it as a Python list literal inside a string, so it is parsed with `ast.literal_eval`, not with string splitting.
+2. Lowercase and strip trailing punctuation from each ingredient name.
+3. Vectorise each product as a TF-IDF vector over its ingredient tokens.
+4. L2-normalise the rows, so the dot product equals cosine similarity.
+5. Return the top-k products by cosine similarity. Saved to `models/ingredient_index.joblib`.
+
+---
+
+## 4. Results
+
+### 4.1 Version v1 (full data, default threshold)
+
+Training on all 1,092,444 reviews. Source: `logs/train_full.log` and `models/review_model_meta.json`.
+
+| Model | Validation PR-AUC | Validation F1 | Train–validation gap (PR-AUC) |
 |---|---|---|---|
 | baseline_majority | 0.8208 | 0.9016 | 0.0000 |
 | logreg | **0.9956** | **0.9661** | 0.0029 |
 | linear_svc | 0.9955 | 0.9645 | 0.0021 |
 | sgd_modified_huber | 0.9941 | 0.9559 | 0.0028 |
 
-PR-AUC baseline равен доле положительного класса (0.82), поэтому сравнивать модели нужно с этим уровнем. Разрыв между train и validation у всех моделей меньше 0.003: переобучения нет.
+Selected model: `logreg`. Test set:
 
-**Выбранная модель:** `logreg` (Logistic Regression, `C=4.0`), выбрана по validation PR-AUC.
-
-| Выборка | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+| Split | Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
 |---|---|---|---|---|---|---|
 | Validation | 0.9453 | 0.9834 | 0.9494 | 0.9661 | 0.9823 | 0.9956 |
 | Test | 0.9451 | 0.9837 | 0.9488 | 0.9659 | 0.9825 | 0.9956 |
 
-### Версия v2 (полные данные)
+### 4.2 Version v2 (full data, validation-tuned threshold)
 
-*Заполнить после запуска `python -m src.train` и `python -m src.error_analysis` на полных данных. Числа брать из `models/review_model_v2_meta.json`, `reports/error_summary_v2.json` и MLflow.*
+Source: `logs/train_v2_20261204_211851.log`, `models/review_model_v2_meta.json`, `reports/model_card_v2.md`.
 
-| Модель (v2) | Val PR-AUC | Val F1 (порог по умолчанию) | Val F1 (порог по валидации) | Порог |
+**Candidates (validation split)**
+
+| Model | Validation PR-AUC | F1 at default threshold | F1 at tuned threshold | Tuned threshold | Train–validation gap (PR-AUC) |
+|---|---|---|---|---|---|
+| baseline_majority | 0.8208 | 0.9016 | 0.9016 | 0.500 (default) | 0.0000 |
+| **logreg** | **0.9957** | 0.9669 | **0.9728** | **0.2613** | 0.0031 |
+| linear_svc | 0.9957 | 0.9652 | 0.9728 | −0.3407 | 0.0022 |
+
+Selected model: **logreg**. The validation PR-AUC of logreg and linear_svc differ by less than 0.0001, so the choice between them is effectively a tie. Logistic Regression was kept because it was also the v1 model, which keeps the v1-to-v2 comparison like-for-like.
+
+**Selected model on the test split (threshold 0.2613)**
+
+| Accuracy | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|
+| 0.9561 | 0.9719 | 0.9746 | **0.9733** | 0.9832 | **0.9958** |
+
+With the default threshold of 0.5 on the same test split: F1 0.9675, precision 0.9840, recall 0.9514. The tuned threshold trades a small amount of precision for a larger gain in recall, which is the desired direction for a product that should not miss positive reviews.
+
+**Comparison with v1 on the test split**
+
+| Version | PR-AUC | F1 | Features | Threshold |
 |---|---|---|---|---|
-| baseline_majority | | | | — |
-| logreg | | | | |
-| linear_svc | | | | |
+| v1 (logreg) | 0.9956 | 0.9659 | word TF-IDF | 0.5 |
+| v2 (logreg) | 0.9958 | 0.9733 | word + char TF-IDF | 0.2613, tuned on validation |
 
-Выбранная модель и тест: *(заполнить)*.
+The PR-AUC gain is +0.0002, which is small and within the range one might expect from a different random sample. The F1 gain (+0.0074) comes mostly from the threshold change. The v1 and v2 numbers should therefore be read as "a modest improvement", not as a large jump.
 
-**Анализ ошибок (v2, тест):** *(заполнить: доля ошибок по длине отзыва, по подкатегории; примеры ложноположительных и ложноотрицательных из `reports/`)*.
+### 4.3 Error analysis (v2, test split, 163,867 reviews)
 
-## 8. Деплой
+Source: `reports/error_summary_v2.json`, `reports/errors_v2_false_positives.csv`, `reports/errors_v2_false_negatives.csv`.
 
-- **API:** `uvicorn app.api:app`. Эндпоинты: `GET /health`, `POST /predict` (тональность отзыва), `POST /similar` (похожие средства по составу).
-- **Streamlit:** `streamlit run app/streamlit_app.py`. Две вкладки: оценка отзыва и поиск по составу.
+- Overall error rate: **4.39%**, with 3,784 false positives and 3,417 false negatives.
+- By review length (words): the error rate rises with length.
 
-Публичный хостинг (например, Streamlit Community Cloud) требует отдельного аккаунта и подключения репозитория. Если нужна публичная ссылка, это делается вручную *(статус: не развёрнуто)*.
+| Length | Reviews | Error rate |
+|---|---|---|
+| 1–5 | 324 | 1.85% |
+| 6–20 | 15,438 | 3.85% |
+| 21–50 | 62,973 | 3.98% |
+| 51+ | 85,132 | 4.81% |
 
-## 9. Ограничения
+Short reviews are easier, but there are few of them. Long reviews mix praise and complaints, which a linear model over n-grams handles poorly.
 
-- Отзывы сильно зависят от категории и бренда. Модель не учитывает бренд как признак, поэтому часть сигнала может теряться.
-- Рейтинг 4 и 3 на практике неоднозначны, а бинаризация порогом 4 скрывает эту неоднозначность.
-- Состав сравнивается только по наличию ингредиентов, без их концентрации и порядка.
-- Линейные модели на TF-IDF не понимают контекст и сарказм.
-- Датасет покрывает только категорию `Skincare`: 2 351 товар из 8 494 в `product_info.csv`. Выводы о косметике в целом (макияж, парфюмерия, волосы) по этим данным делать нельзя.
-- Короткие разговорные отзывы с опечатками и ругательствами могут классифицироваться неверно. Пример: «This moisturized is shit» в подвыборочной модели получал вероятность положительного класса около 0.79. Проверить, решают ли символьные признаки эту ошибку на полных данных, можно по `reports/errors_v2_false_positives.csv`.
-- Тональность определяется по рейтингу (4–5 против 1–3). Отзыв со словами «ok, but…» или с рейтингом 3 без явной тональности попадает в класс по порогу, и это граница неочевидная.
+- By product subcategory (top 10 by volume), the highest error rates are:
 
-## 10. Возможные улучшения
+| Subcategory | Reviews | Error rate |
+|---|---|---|
+| Self Tanners | 1,762 | 5.90% |
+| Value & Gift Sets | 1,823 | 5.76% |
+| Eye Care | 11,271 | 5.57% |
+| Sunscreen | 6,097 | 5.20% |
 
-1. Дообучить многоязычный трансформер (например, BERT) и сравнить с TF-IDF по PR-AUC.
-2. Учитывать время: проверка на хронологическом разбиении, чтобы оценить качество на будущих отзывах.
-3. Добавить бренд и цену как категориальные признаки с target encoding и провести ablation-анализ.
-4. Построить рекомендацию по сочетанию состава и тональности отзывов, а не только по составу.
+  The lowest are Masks (3.51%) and Mini Size (3.58%).
 
-## 11. Вклад участников
+- By skin type the error rate is almost flat (4.18%–4.46%), so skin type is not a source of systematic error.
 
-См. [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+---
+
+## 5. Project Structure
+
+```
+final-project/
+├── README.md                # this file
+├── CONTRIBUTIONS.md         # contribution of each team member
+├── requirements.txt
+├── .gitignore
+├── data/
+│   └── raw/                 # Kaggle CSV files (not committed)
+├── models/                  # trained models and ingredient index (committed for the demo; rebuilt by src.train)
+├── logs/
+│   ├── train_full.log       # v1 full training output
+│   └── train_v2_<timestamp>.log   # one file per v2 run
+├── reports/                 # v2 model card, error CSVs, error summary JSON
+├── scripts/
+│   └── download_data.py     # dataset download via kagglehub
+├── src/
+│   ├── config.py            # paths and constants
+│   ├── data.py              # loading, cleaning, joining
+│   ├── features.py          # feature construction and preprocessing
+│   ├── train.py             # training, model selection, threshold, MLflow, model card
+│   ├── predict.py           # inference for the API and the demo
+│   ├── error_analysis.py    # error breakdown for v2 on the test split
+│   └── recommend.py         # ingredient TF-IDF and cosine similarity
+├── app/
+│   ├── api.py               # FastAPI service
+│   └── streamlit_app.py     # Streamlit demo
+└── tests/
+    └── test_pipeline.py     # tests for cleaning, features, thresholds and recommendations
+```
+
+---
+
+## 6. Installation
+
+Requires Python 3.10 or newer.
+
+```bash
+python -m venv .venv
+
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+---
+
+## 7. How to Run
+
+Run every command from the project root, in this order.
+
+```bash
+# 1. Data: place the CSV files in data/raw/ (Option A), or run the script (Option B)
+python scripts/download_data.py
+
+# 2. Tests
+pytest -q
+#    If pytest cannot import src on Windows, use:  python -m pytest -q
+
+# 3. Train v2 (word + char features, validation-tuned threshold, three candidates)
+python -u -m src.train
+#    quick check on a subsample:      python -u -m src.train --sample 20000
+#    word features only (v1 style):   python -u -m src.train --no-char
+
+# 4. Error analysis for v2 (requires step 3; does not retrain)
+python -u -m src.error_analysis
+
+# 5. Experiment tracking (optional)
+mlflow ui          # then open http://127.0.0.1:5000
+
+# 6. API
+uvicorn app.api:app --reload      # interactive docs: http://127.0.0.1:8000/docs
+
+# 7. Demo
+streamlit run app/streamlit_app.py
+```
+
+**Runtime.** A full v2 run on a laptop CPU takes several hours. The character features and the grid search are the main costs, and the grid search runs on a single core (`n_jobs=1`). Plan for at least 2–3 hours, and keep the machine awake. Use `--sample` for a fast check.
+
+**Outputs of step 3:** `models/review_model_v2.joblib`, `models/review_model_v2_meta.json`, `reports/model_card_v2.md`, `models/ingredient_index.joblib` and a log in `logs/`.
+
+**Versions in the app.** The API and the Streamlit demo serve both versions. In Streamlit, the sidebar selector chooses the version. In the API, the optional `version` field of `POST /predict` chooses it, and `GET /versions` lists the available versions. If v2 has not been trained, only v1 is available.
+
+---
+
+## 8. Deployment
+
+- **API:** `uvicorn app.api:app`. Endpoints: `GET /health`, `GET /versions`, `POST /predict` (sentiment of one review, optional `version`), `POST /similar` (products with similar ingredients).
+- **Streamlit:** `streamlit run app/streamlit_app.py`. Tabs: review sentiment and ingredient search.
+- **Public hosting** (for example Streamlit Community Cloud) needs a GitHub-linked account and the trained model files committed to `models/`. Current deployment status: **not verified in this version**.
+
+---
+
+## 9. Limitations
+
+1. **Single category.** The data covers skincare only. The findings do not transfer to make-up, fragrance or hair products without new data.
+2. **Metadata is weak.** Brand and price are not strong predictors in the current feature set, and brand is not used at all. Part of the signal may be missing.
+3. **Rating boundary.** Ratings of 3 are assigned to the negative class by the threshold of 4. Such reviews are often mixed, so their label is less reliable than the extremes.
+4. **Ingredient similarity uses presence only.** Concentration, order in the list and formulation are ignored.
+5. **Bag-of-n-grams models.** Logistic Regression and LinearSVC do not model word order, context, negation beyond short n-grams, or sarcasm. Errors on long mixed reviews (section 4.3) are the clearest symptom.
+6. **Informal and short text.** Profanity, typos and very short reviews remain a weak point. Character n-grams help with typos but do not solve context. Specific cases can be checked in `reports/errors_v2_false_positives.csv`.
+7. **No text-only or metadata-only ablation yet.** RQ1 and RQ2 are therefore not answered quantitatively.
+8. **Threshold tuned on one validation split.** The threshold is a single number chosen on 163,867 reviews. It is stable for this dataset but has not been checked on a different time period.
+
+---
+
+## 10. Future Work
+
+1. Run ablations: text only, and text plus metadata, to answer RQ1 and RQ2 directly.
+2. Fine-tune a multilingual transformer (for example a BERT-family model) and compare it with TF-IDF on PR-AUC and F1.
+3. Evaluate on a chronological split (train on earlier reviews, test on later ones) to measure performance on future data.
+4. Add brand as a feature, with target encoding, and run an ablation to measure its effect.
+5. Combine ingredient similarity with sentiment, so recommendations rank similar products by how well they are received, not only by ingredient overlap (RQ3).
+
+---
+
+## 11. Contributions
+
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).

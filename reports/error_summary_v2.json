@@ -1,0 +1,90 @@
+{
+  "version": "v2",
+  "decision_threshold": 0.26126893309831456,
+  "test_rows": 163867,
+  "test_error_rate": 0.0439,
+  "false_positives": 3784,
+  "false_negatives": 3417,
+  "by_review_length": {
+    "1-5 слов": {
+      "n": 324,
+      "error_rate": 0.0185
+    },
+    "6-20 слов": {
+      "n": 15438,
+      "error_rate": 0.0385
+    },
+    "21-50 слов": {
+      "n": 62973,
+      "error_rate": 0.0398
+    },
+    "51+ слов": {
+      "n": 85132,
+      "error_rate": 0.0481
+    }
+  },
+  "by_skin_type": {
+    "combination": {
+      "n": 81528,
+      "error_rate": 0.0443
+    },
+    "dry": {
+      "n": 27904,
+      "error_rate": 0.0446
+    },
+    "normal": {
+      "n": 19712,
+      "error_rate": 0.0418
+    },
+    "oily": {
+      "n": 17927,
+      "error_rate": 0.0445
+    },
+    "unknown": {
+      "n": 16796,
+      "error_rate": 0.0432
+    }
+  },
+  "by_product_subcategory_top10": {
+    "Moisturizers": {
+      "n": 44707,
+      "error_rate": 0.0447
+    },
+    "Treatments": {
+      "n": 32979,
+      "error_rate": 0.044
+    },
+    "Cleansers": {
+      "n": 30120,
+      "error_rate": 0.0401
+    },
+    "Mini Size": {
+      "n": 12795,
+      "error_rate": 0.0358
+    },
+    "Eye Care": {
+      "n": 11271,
+      "error_rate": 0.0557
+    },
+    "Masks": {
+      "n": 10641,
+      "error_rate": 0.0351
+    },
+    "Lip Balms & Treatments": {
+      "n": 9241,
+      "error_rate": 0.0454
+    },
+    "Sunscreen": {
+      "n": 6097,
+      "error_rate": 0.052
+    },
+    "Value & Gift Sets": {
+      "n": 1823,
+      "error_rate": 0.0576
+    },
+    "Self Tanners": {
+      "n": 1762,
+      "error_rate": 0.059
+    }
+  }
+}

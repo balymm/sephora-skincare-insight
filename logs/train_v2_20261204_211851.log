@@ -1,0 +1,10 @@
+Лог обучения: C:\Users\Asus\Desktop\Balym-Janym\Data Mining\final-project\logs\train_v2_20261204_211851.log
+baseline_majority  val PR-AUC=0.8208  F1=0.9016 (default thr F1=0.9016)  thr=0.500  gap=0.0000
+logreg             val PR-AUC=0.9957  F1=0.9728 (default thr F1=0.9669)  thr=0.261  gap=0.0031
+linear_svc         val PR-AUC=0.9957  F1=0.9728 (default thr F1=0.9652)  thr=-0.341  gap=0.0022
+
+Выбрана модель: logreg (v2). Порог=0.261. Test PR-AUC=0.9958, F1=0.9733 (с порогом по умолчанию F1=0.9675)
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\A'
+Сохранено: C:\Users\Asus\Desktop\Balym-Janym\Data Mining\final-project\models\review_model_v2.joblib и C:\Users\Asus\Desktop\Balym-Janym\Data Mining\final-project\models\review_model_v2_meta.json; карточка: C:\Users\Asus\Desktop\Balym-Janym\Data Mining\final-project\reports\model_card_v2.md; индекс рекомендаций обновлён.
