@@ -1,0 +1,34 @@
+{
+  "n_rows": 1092444,
+  "sample": null,
+  "models": {
+    "text_only": {
+      "test_pr_auc": 0.9956216252734771,
+      "test_f1": 0.9724570999929444,
+      "threshold": 0.26369216926062267,
+      "val_f1": 0.9722364466213961
+    },
+    "meta_only": {
+      "test_pr_auc": 0.834370334612777,
+      "test_f1": 0.901592642741276,
+      "threshold": 0.35392312999940956,
+      "val_f1": 0.901592642741276
+    },
+    "full_word": {
+      "test_pr_auc": 0.9956311195730199,
+      "test_f1": 0.9723317807210912,
+      "threshold": 0.2761234686622689,
+      "val_f1": 0.972163918226634
+    }
+  },
+  "rq3": {
+    "products_used": 1748,
+    "min_reviews_per_product": 30,
+    "k_neighbours": 5,
+    "mean_abs_gap_neighbours": 0.10357541861602014,
+    "mean_abs_gap_random": 0.12024177594832433,
+    "spearman_similarity_vs_gap": -0.008265064901203423,
+    "spearman_p_value": 1.7651902120504778e-20,
+    "pairs_with_similarity_above_zero": 1259457
+  }
+}
