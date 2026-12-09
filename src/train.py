@@ -1,4 +1,4 @@
-"""Train, compare and save review-sentiment classifiers (model version v2). Logs to MLflow.
+"""Train, compare and save review-sentiment classifiers (model version v3). Logs to MLflow.
 
 Version v2 changes compared with v1:
   1. Word + character n-gram TF-IDF features (robust to typos and slang).
@@ -6,7 +6,7 @@ Version v2 changes compared with v1:
   3. Every run is tagged with the model version and logged next to v1 metrics for comparison.
 
 Run from the project root:
-    python -m src.train                  # full data, v2
+    python -m src.train                  # full data, v3
     python -m src.train --sample 50000   # quick check on a subsample
 """
 from __future__ import annotations
@@ -33,7 +33,9 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.naive_bayes import ComplementNB
 from sklearn.svm import LinearSVC
+from sklearn.tree import DecisionTreeClassifier
 
 from src.config import (
     LOGS_DIR,
@@ -45,9 +47,16 @@ from src.config import (
     REPORTS_DIR,
     ROOT,
     V1_META_PATH,
+    V2_META_PATH,
 )
 from src.data import build_modeling_table, load_products
-from src.features import build_pipeline, to_model_frame
+from src.features import (
+    NUM_COLS_V3,
+    build_pipeline,
+    build_structured_tree_pipeline,
+    build_word_nb_pipeline,
+    to_model_frame,
+)
 from src.recommend import build_index, save_index
 
 
@@ -84,9 +93,12 @@ def evaluate(score, y, threshold: float) -> dict:
     }
 
 
-def make_splits(df):
-    """Stratified 70 / 15 / 15 split. Shared with error_analysis so both see the same test set."""
-    X = to_model_frame(df)
+def make_splits(df, extra: bool = MODEL_VERSION >= "v3"):
+    """Stratified 70 / 15 / 15 split. Shared with error_analysis so both see the same test set.
+
+    extra=True adds the v3 features; v1 and v2 need their own frame layout.
+    """
+    X = to_model_frame(df, extra=extra)
     y = df["label"]
     X_tv, X_test, y_tv, y_test = train_test_split(X, y, test_size=0.15, stratify=y, random_state=RANDOM_STATE)
     X_train, X_val, y_train, y_val = train_test_split(
@@ -95,20 +107,46 @@ def make_splits(df):
     return (X_train, y_train), (X_val, y_val), (X_test, y_test)
 
 
-def candidate_models() -> dict:
-    """v2 candidates: baseline plus the two strongest linear models from v1.
+def _linear_pipeline(clf, use_char: bool):
+    return build_pipeline(clf, use_char=use_char, num_cols=NUM_COLS_V3)
 
-    SGD was dropped: it was the weakest model in v1 (val F1 0.956) and costs time on the full data.
+
+def _nb_pipeline(clf, use_char: bool):
+    return build_word_nb_pipeline(clf)  # word TF-IDF only; use_char is not used by this model
+
+
+def _tree_pipeline(clf, use_char: bool):
+    return build_structured_tree_pipeline(clf)
+
+
+def candidate_models() -> dict:
+    """v3 candidates: baseline, two linear models, a multinomial-style text model and a tree.
+
+    Each entry is (pipeline builder, classifier, grid). Four models besides the baseline,
+    so the comparison meets the course requirement. Class imbalance: class_weight="balanced"
+    for the linear models and the tree; ComplementNB is trained on the imbalanced data.
     """
     return {
-        "baseline_majority": (DummyClassifier(strategy="most_frequent"), None),
+        "baseline_majority": (_linear_pipeline, DummyClassifier(strategy="most_frequent"), None),
         "logreg": (
+            _linear_pipeline,
             LogisticRegression(class_weight="balanced", max_iter=2000, solver="liblinear"),
             {"clf__C": [0.5, 1.0, 4.0]},
         ),
         "linear_svc": (
+            _linear_pipeline,
             LinearSVC(class_weight="balanced", max_iter=5000),
             {"clf__C": [0.1, 0.5, 1.0]},
+        ),
+        "complement_nb": (
+            _nb_pipeline,
+            ComplementNB(),
+            {"clf__alpha": [0.1, 0.5, 1.0]},
+        ),
+        "decision_tree": (
+            _tree_pipeline,
+            DecisionTreeClassifier(class_weight="balanced", random_state=RANDOM_STATE),
+            {"clf__max_depth": [6, 10]},
         ),
     }
 
@@ -119,6 +157,18 @@ def v1_reference() -> dict:
         return {}
     v1 = json.loads(V1_META_PATH.read_text(encoding="utf-8"))
     return {"v1_selected_model": v1.get("selected_model"), **{f"v1_test_{k}": v for k, v in v1["test"].items()}}
+
+
+def v2_reference() -> dict:
+    """Test metrics of v2 for the comparison in the model card (if v2 exists)."""
+    if not V2_META_PATH.exists():
+        return {}
+    v2 = json.loads(V2_META_PATH.read_text(encoding="utf-8"))
+    return {
+        "v2_selected_model": v2.get("selected_model"),
+        "v2_test_pr_auc": v2["test"]["pr_auc"],
+        "v2_test_f1": v2["test"]["f1"],
+    }
 
 
 def code_version() -> str:
@@ -170,13 +220,11 @@ def write_model_card(meta: dict) -> Path:
         "",
     ]
     ref = meta.get("v1_reference") or {}
-    if ref:
-        lines += [
-            f"- v1 ({ref.get('v1_selected_model')}): test PR-AUC {ref['v1_test_pr_auc']:.4f}, F1 {ref['v1_test_f1']:.4f}",
-            f"- v2: test PR-AUC {t['pr_auc']:.4f}, F1 {t['f1']:.4f}",
-        ]
-    else:
-        lines.append("- v1 не найдена, сравнение недоступно.")
+    if ref.get("v1_test_pr_auc") is not None:
+        lines.append(f"- v1 ({ref.get('v1_selected_model')}): test PR-AUC {ref['v1_test_pr_auc']:.4f}, F1 {ref['v1_test_f1']:.4f}")
+    if ref.get("v2_test_pr_auc") is not None:
+        lines.append(f"- v2 ({ref.get('v2_selected_model')}): test PR-AUC {ref['v2_test_pr_auc']:.4f}, F1 {ref['v2_test_f1']:.4f}")
+    lines.append(f"- {meta['version']} ({meta['selected_model']}): test PR-AUC {t['pr_auc']:.4f}, F1 {t['f1']:.4f}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
@@ -187,16 +235,16 @@ def main(sample: int | None = None, use_char: bool = True, log_file: str | None 
         df = df.sample(min(sample, len(df)), random_state=RANDOM_STATE)
 
     (X_train, y_train), (X_val, y_val), (X_test, y_test) = make_splits(df)
-    reference = v1_reference()
+    reference = {**v1_reference(), **v2_reference()}
 
     mlflow.set_experiment(MLFLOW_EXPERIMENT)
     results, fitted = {}, {}
 
-    for name, (clf, grid) in candidate_models().items():
+    for name, (builder, clf, grid) in candidate_models().items():
         run_name = f"{MODEL_VERSION}_{name}"
         with mlflow.start_run(run_name=run_name):
             mlflow.set_tags({"model_version": MODEL_VERSION, "features": "word+char" if use_char else "word"})
-            pipe = build_pipeline(clf, use_char=use_char)
+            pipe = builder(clf, use_char)
             if grid:
                 # n_jobs=1: parallel folds copy the big TF-IDF matrix and run out of memory on laptops
                 search = GridSearchCV(pipe, grid, cv=3, scoring="average_precision", n_jobs=1)
@@ -259,7 +307,7 @@ def main(sample: int | None = None, use_char: bool = True, log_file: str | None 
         "version": MODEL_VERSION,
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "selected_model": best_name,
-        "features": "word+char TF-IDF" if use_char else "word TF-IDF",
+        "features": f"{'word+char' if use_char else 'word'} TF-IDF + one-hot categories + numeric {NUM_COLS_V3}",
         "decision_threshold": thr,
         "threshold_rule": "maximise F1 on validation set",
         "n_rows": int(len(df)),

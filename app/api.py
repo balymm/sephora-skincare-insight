@@ -17,7 +17,7 @@ from src.recommend import load_index  # noqa: E402
 
 app = FastAPI(
     title="Sephora review insight API",
-    description="Предсказание тональности отзыва (версии v1 и v2) и поиск похожих средств по составу.",
+    description="Предсказание тональности отзыва (версии v1, v2 и v3) и поиск похожих средств по составу.",
     version="2.0.0",
 )
 
@@ -28,7 +28,7 @@ class ReviewIn(BaseModel):
     skin_type: str = Field("unknown", max_length=50)
     price_usd: float = Field(0.0, ge=0)
     product_subcategory: str = Field("unknown", max_length=100, examples=["Moisturizers"])
-    version: str | None = Field(None, examples=["v2"], description="v1 или v2; по умолчанию — новейшая доступная")
+    version: str | None = Field(None, examples=["v3"], description="v1, v2 или v3; по умолчанию — новейшая доступная")
 
 
 class IngredientsIn(BaseModel):

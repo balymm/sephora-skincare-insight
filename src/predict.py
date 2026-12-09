@@ -1,7 +1,7 @@
 """Inference helpers used by both the FastAPI service and the Streamlit app.
 
 Several model versions can be served side by side (see MODEL_REGISTRY in src/config.py).
-If no version is requested, the newest available one is used (v2 if trained, else v1).
+If no version is requested, the newest available one is used (v3, then v2, then v1).
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from src.config import MODEL_REGISTRY
 from src.features import to_model_frame
 from src.train import default_threshold, scores
 
-PREFERRED_ORDER = ["v2", "v1"]
+PREFERRED_ORDER = ["v3", "v2", "v1"]
 
 
 def available_versions() -> list[str]:
@@ -91,7 +91,7 @@ def predict_review(
             }
         ]
     )
-    X = to_model_frame(frame)
+    X = to_model_frame(frame, extra=version >= "v3")  # v3 adds two features
     model = load_model(version)
     meta = load_meta(version)
     score = float(scores(model, X)[0])

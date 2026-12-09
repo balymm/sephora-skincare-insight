@@ -36,7 +36,7 @@ SUBCATEGORIES = [
     "Self Tanners",
     "unknown",
 ]
-VERSION_NAMES = {"v1": "v1 · baseline", "v2": "v2 · improved"}
+VERSION_NAMES = {"v1": "v1 · baseline", "v2": "v2 · improved", "v3": "v3 · extended candidates"}
 
 SAMPLE_REVIEW = "This moisturizer is lightweight and my dry skin feels hydrated all day."
 SAMPLE_INGREDIENTS = "Water, Glycerin, Niacinamide, Dimethicone, Butylene Glycol, Panthenol"
@@ -142,10 +142,12 @@ with st.sidebar:
     with st.expander("How the model works"):
         st.markdown(
             """
-            - **Features:** word TF-IDF (1–2 grams) and, in v2, character TF-IDF (3–5 grams),
+            - **Features:** word TF-IDF (1–2 grams) and, in v2 and v3, character TF-IDF (3–5 grams),
               skin type, product subcategory, log price and review length.
-            - **Models:** majority-class baseline, logistic regression and linear SVM.
+            - **Models (v3):** majority-class baseline, logistic regression, linear SVM,
+              Complement Naive Bayes on word TF-IDF and a shallow decision tree on structured features.
               The model is selected by PR-AUC on the validation split.
+            - **New in v3:** exclamation count and upper-case ratio are added as features.
             - **Threshold:** in v2 it is tuned on the validation split to maximise F1.
             - **Leakage:** `is_recommended` and `helpfulness` are not used as features.
             """

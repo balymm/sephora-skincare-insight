@@ -1,0 +1,428 @@
+{
+  "sample": null,
+  "n_rows": 1092444,
+  "n_columns_raw_used": 11,
+  "class_share_positive": 0.8208,
+  "missing_before_cleaning_note": "Missing values are counted after cleaning; see missing_after_cleaning.",
+  "missing_after_cleaning": {
+    "skin_type": 111359,
+    "product_subcategory": 0,
+    "price_usd": 0,
+    "review_title": 0
+  },
+  "rating_counts": {
+    "1": 61081,
+    "2": 52935,
+    "3": 81729,
+    "4": 199143,
+    "5": 697556
+  },
+  "summary_stats": {
+    "review_words": {
+      "count": 1092444.0,
+      "mean": 62.9355,
+      "std": 44.1315,
+      "min": 1.0,
+      "25%": 34.0,
+      "50%": 52.0,
+      "75%": 79.0,
+      "90%": 116.0,
+      "99%": 226.0,
+      "max": 1218.0
+    },
+    "price_usd": {
+      "count": 1092444.0,
+      "mean": 49.0196,
+      "std": 40.0557,
+      "min": 3.0,
+      "25%": 25.0,
+      "50%": 39.0,
+      "75%": 62.0,
+      "90%": 89.0,
+      "99%": 225.0,
+      "max": 1900.0
+    },
+    "price_log": {
+      "count": 1092444.0,
+      "mean": 3.6792,
+      "std": 0.6942,
+      "min": 1.3863,
+      "25%": 3.2581,
+      "50%": 3.6889,
+      "75%": 4.1431,
+      "90%": 4.4998,
+      "99%": 5.4205,
+      "max": 7.5501
+    },
+    "exclamation_count": {
+      "count": 1092444.0,
+      "mean": 1.2594,
+      "std": 1.8547,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 1.0,
+      "75%": 2.0,
+      "90%": 3.0,
+      "99%": 8.0,
+      "max": 85.0
+    },
+    "caps_ratio": {
+      "count": 1092444.0,
+      "mean": 0.0375,
+      "std": 0.0372,
+      "min": 0.0,
+      "25%": 0.024,
+      "50%": 0.0312,
+      "75%": 0.0417,
+      "90%": 0.0585,
+      "99%": 0.1492,
+      "max": 1.0
+    }
+  },
+  "outliers_iqr": {
+    "review_words": {
+      "iqr_lower": -33.5,
+      "iqr_upper": 146.5,
+      "share_outside_iqr": 0.0489
+    },
+    "price_usd": {
+      "iqr_lower": -30.5,
+      "iqr_upper": 117.5,
+      "share_outside_iqr": 0.0419
+    },
+    "exclamation_count": {
+      "iqr_lower": -3.0,
+      "iqr_upper": 5.0,
+      "share_outside_iqr": 0.0329
+    },
+    "caps_ratio": {
+      "iqr_lower": -0.0024,
+      "iqr_upper": 0.0681,
+      "share_outside_iqr": 0.0675
+    }
+  },
+  "spearman_correlation": {
+    "review_words": {
+      "review_words": 1.0,
+      "price_log": 0.1182,
+      "exclamation_count": 0.1397,
+      "caps_ratio": -0.1016,
+      "label": -0.0036
+    },
+    "price_log": {
+      "review_words": 0.1182,
+      "price_log": 1.0,
+      "exclamation_count": 0.0043,
+      "caps_ratio": 0.0071,
+      "label": 0.0283
+    },
+    "exclamation_count": {
+      "review_words": 0.1397,
+      "price_log": 0.0043,
+      "exclamation_count": 1.0,
+      "caps_ratio": 0.1649,
+      "label": 0.2876
+    },
+    "caps_ratio": {
+      "review_words": -0.1016,
+      "price_log": 0.0071,
+      "exclamation_count": 0.1649,
+      "caps_ratio": 1.0,
+      "label": 0.0558
+    },
+    "label": {
+      "review_words": -0.0036,
+      "price_log": 0.0283,
+      "exclamation_count": 0.2876,
+      "caps_ratio": 0.0558,
+      "label": 1.0
+    }
+  },
+  "statistical_tests": {
+    "anova_review_words_by_subcategory": {
+      "F": 580.7351,
+      "p": 0.0,
+      "eta_squared": 0.0063
+    },
+    "kruskal_review_words_by_subcategory": {
+      "H": 8244.4222,
+      "p": 0.0
+    },
+    "anova_price_log_by_subcategory": {
+      "F": 26239.0473,
+      "p": 0.0,
+      "eta_squared": 0.2237
+    },
+    "kruskal_price_log_by_subcategory": {
+      "H": 286594.6781,
+      "p": 0.0
+    },
+    "anova_log_review_words_by_label": {
+      "F": 26.7979,
+      "p": 2.2592205765570784e-07
+    }
+  },
+  "positive_share_by_subcategory": {
+    "Moisturizers": {
+      "n": 296986,
+      "positive_share": 0.8263
+    },
+    "Treatments": {
+      "n": 221546,
+      "positive_share": 0.8276
+    },
+    "Cleansers": {
+      "n": 200227,
+      "positive_share": 0.8323
+    },
+    "Mini Size": {
+      "n": 85365,
+      "positive_share": 0.8104
+    },
+    "Eye Care": {
+      "n": 74901,
+      "positive_share": 0.7909
+    },
+    "Masks": {
+      "n": 70416,
+      "positive_share": 0.8348
+    },
+    "Lip Balms & Treatments": {
+      "n": 61455,
+      "positive_share": 0.8212
+    },
+    "Sunscreen": {
+      "n": 41096,
+      "positive_share": 0.777
+    },
+    "Value & Gift Sets": {
+      "n": 12088,
+      "positive_share": 0.8111
+    },
+    "Self Tanners": {
+      "n": 11923,
+      "positive_share": 0.7552
+    },
+    "Wellness": {
+      "n": 10509,
+      "positive_share": 0.7815
+    },
+    "High Tech Tools": {
+      "n": 5917,
+      "positive_share": 0.7896
+    }
+  },
+  "positive_share_by_skin_type": {
+    "combination": {
+      "n": 543573,
+      "positive_share": 0.8249
+    },
+    "dry": {
+      "n": 185597,
+      "positive_share": 0.8155
+    },
+    "normal": {
+      "n": 131643,
+      "positive_share": 0.8151
+    },
+    "oily": {
+      "n": 120272,
+      "positive_share": 0.8123
+    },
+    "unknown": {
+      "n": 111359,
+      "positive_share": 0.8258
+    }
+  },
+  "pca_numeric_explained_variance": [
+    0.2996,
+    0.2776,
+    0.2377,
+    0.1852
+  ],
+  "pca_numeric_components": {
+    "columns": [
+      "review_words",
+      "price_log",
+      "exclamation_count",
+      "caps_ratio"
+    ],
+    "pc1_loadings": [
+      0.6574,
+      0.3675,
+      0.642,
+      0.1434
+    ]
+  },
+  "chi2_feature_selection": {
+    "n_word_features": 100000,
+    "n_p_below_0_01": 14705,
+    "share_p_below_0_01": 0.147,
+    "top_chi2_terms": [
+      "not worth",
+      "not for",
+      "wanted to",
+      "broke",
+      "wanted",
+      "to love",
+      "didn",
+      "not",
+      "unfortunately",
+      "disappointed",
+      "really wanted",
+      "broke me",
+      "meh",
+      "did nothing",
+      "work for"
+    ],
+    "decision": "Kept all features for the linear models: L2-regularised logistic regression and SVM already shrink weak n-grams; the chi-square ranking is reported for transparency."
+  },
+  "v3_confusion_matrix_test": {
+    "labels": [
+      "negative",
+      "positive"
+    ],
+    "matrix": [
+      [
+        25446,
+        3916
+      ],
+      [
+        3301,
+        131204
+      ]
+    ],
+    "tn": 25446,
+    "fp": 3916,
+    "fn": 3301,
+    "tp": 131204,
+    "threshold": 0.2505329295654666
+  },
+  "v3_top_coefficients": {
+    "model": "LogisticRegression",
+    "negative": [
+      {
+        "feature": "text__word__not worth",
+        "coef": -20.4535
+      },
+      {
+        "feature": "text__word__to love",
+        "coef": -18.4694
+      },
+      {
+        "feature": "text__word__three stars",
+        "coef": -16.582
+      },
+      {
+        "feature": "text__word__not impressed",
+        "coef": -13.3192
+      },
+      {
+        "feature": "text__char__ 3 ",
+        "coef": -13.081
+      },
+      {
+        "feature": "text__word__two stars",
+        "coef": -12.7789
+      },
+      {
+        "feature": "text__word__no difference",
+        "coef": -11.7778
+      },
+      {
+        "feature": "text__word__not",
+        "coef": -11.711
+      },
+      {
+        "feature": "text__word__not great",
+        "coef": -10.9291
+      },
+      {
+        "feature": "text__word__not for",
+        "coef": -10.7221
+      },
+      {
+        "feature": "text__word__don recommend",
+        "coef": -9.7734
+      },
+      {
+        "feature": "text__word__not good",
+        "coef": -9.556
+      },
+      {
+        "feature": "text__word__not my",
+        "coef": -9.3086
+      },
+      {
+        "feature": "text__word__no for",
+        "coef": -9.1437
+      },
+      {
+        "feature": "text__word__not recommend",
+        "coef": -8.9347
+      }
+    ],
+    "positive": [
+      {
+        "feature": "text__char__ 4 ",
+        "coef": 17.413
+      },
+      {
+        "feature": "text__word__four stars",
+        "coef": 14.3164
+      },
+      {
+        "feature": "text__word__not disappointed",
+        "coef": 13.4943
+      },
+      {
+        "feature": "text__word__be disappointed",
+        "coef": 13.3456
+      },
+      {
+        "feature": "text__word__love this",
+        "coef": 11.4578
+      },
+      {
+        "feature": "text__word__love it",
+        "coef": 10.8495
+      },
+      {
+        "feature": "text__word__not too",
+        "coef": 10.7492
+      },
+      {
+        "feature": "text__word__not greasy",
+        "coef": 10.0818
+      },
+      {
+        "feature": "text__word__not sticky",
+        "coef": 8.746
+      },
+      {
+        "feature": "text__word__disappoint",
+        "coef": 8.6766
+      },
+      {
+        "feature": "text__word__great",
+        "coef": 8.4262
+      },
+      {
+        "feature": "text__word__changed my",
+        "coef": 8.343
+      },
+      {
+        "feature": "text__word__highly recommend",
+        "coef": 8.2946
+      },
+      {
+        "feature": "text__word__it four",
+        "coef": 8.1271
+      },
+      {
+        "feature": "text__word__no more",
+        "coef": 8.0345
+      }
+    ]
+  }
+}
