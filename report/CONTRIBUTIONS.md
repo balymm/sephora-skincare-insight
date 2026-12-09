@@ -6,7 +6,7 @@ Each team member explains their own contribution at the defense.
 | Member | Role | Files / sections |
 |---|---|---|
 | Utemuratova Zhaniya | Baseline (v1): data, features, first model | `src/data.py`, `src/features.py`, `src/train.py` (v1), report Sections 2, 3.1 and 4.1 (version 1) |
-| Sekenova Balym (23B031433) | Improved versions (v2, v3), analysis, architecture, GitHub, all training runs | `src/train.py` (v2, v3), `src/error_analysis.py`, `src/recommend.py`, `src/config.py`, `scripts/`, `tests/`, `ARCHITECTURE.md`, `README.md`, `report/`, `reports/`, `logs/`, `models/` |
+| Sekenova Balym (23B031433) | Improved versions (v2, v3), analysis, architecture, GitHub, all training runs | `src/train.py` (v2, v3), `src/error_analysis.py`, `src/recommend.py`, `src/config.py`, `scripts/`, `tests/`, `report/ARCHITECTURE.md`, `README.md`, `report/`, `reports/`, `logs/`, `models/` |
 | Yermek Daryn | Serving, experiment tracking and demo | `app/streamlit_app.py`, `app/api.py` (FastAPI), MLflow tracking and run logging, report section on the demo |
 
 ## Zhaniya: baseline (v1)
@@ -40,7 +40,7 @@ Each team member explains their own contribution at the defense.
 - Ingredient recommender (TF-IDF and cosine similarity), the `ast.literal_eval` parsing fix and 7 tests (`python -m pytest -q`).
 
 **Architecture, repository and documents**
-- Project architecture: folder structure, model version registry, one preprocessing definition shared by training and inference (`ARCHITECTURE.md`).
+- Project architecture: folder structure, model version registry, one preprocessing definition shared by training and inference (`report/ARCHITECTURE.md`).
 - The fix for the v1 prediction (the constant `primary_category` column).
 - GitHub repository: all commits, merging the team's work, history clean-up and fixing the version mismatch between `features.py` and `predict.py` that broke the cloud app.
 - README, the report and checking the requirements against the course PDF.
