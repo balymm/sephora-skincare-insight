@@ -92,6 +92,8 @@ def predict_review(
         ]
     )
     X = to_model_frame(frame, extra=version >= "v3")  # v3 adds two features
+    if version == "v1":
+        X["primary_category"] = "Skincare"  # v1 was trained with this column (constant)
     model = load_model(version)
     meta = load_meta(version)
     score = float(scores(model, X)[0])
