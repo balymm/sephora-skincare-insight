@@ -62,11 +62,3 @@ All commits to the repository were made from Balym's account, so the Git history
 ## Use of AI tools
 
 An AI assistant (Claude) was used during development for code suggestions, debugging and drafting documentation. The team reviewed and tested the code and text, and each member is responsible for the parts listed above.
-
-## Confirmation
-
-| Member | Confirmed |
-|---|---|
-| Utemuratova Zhaniya | |
-| Sekenova Balym | |
-| Yermek Daryn | |
