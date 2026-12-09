@@ -222,21 +222,21 @@ The repository contains the full pipeline: data cleaning, feature construction, 
 
 ## 9. Contributions
 
-Each team member explains their own contribution at the defense. All commits to the repository were made from Sekenova Balym's account, so the Git history does not show who wrote which part. The actual split of work is described below.
+Each team member explains their own contribution at the defense. All commits to the repository were made from Sekenova Balym's account, so the Git history does not show who wrote which part. The split of work below is the actual division.
 
 | Member | Role | Main files and sections |
 |---|---|---|
 | Utemuratova Zhaniya | Baseline (version 1) | `src/data.py`, `src/features.py`, `src/train.py` (v1), Sections 2, 3.1 and 4.1 (version 1) |
-| Sekenova Balym (23B031433) | Version 2, analysis, architecture and GitHub | `src/train.py` (v2), `src/error_analysis.py`, `scripts/ablation_rq.py`, `src/recommend.py`, `src/config.py`, `tests/`, `ARCHITECTURE.md`, `reports/`, Sections 3.3-3.5, 4.1-4.4 and 5 |
-| Yermek Daryn | Demo, deployment and full training runs | `app/streamlit_app.py`, `app/api.py`, `src/predict.py`, `logs/`, `models/`, Section 8 |
+| Sekenova Balym (23B031433) | Versions 2 and 3, analysis, architecture, GitHub, full training and MLflow runs | `src/train.py` (v2, v3), `src/error_analysis.py`, `scripts/`, `src/recommend.py`, `src/config.py`, `tests/`, `ARCHITECTURE.md`, `README.md`, `report/`, `reports/`, `logs/`, `models/`, Sections 3.3-3.6, 4.2-4.4, 4.6-4.7 and 5 |
+| Yermek Daryn | Streamlit demo, FastAPI service, MLflow setup and logging, deployment | `app/streamlit_app.py`, `app/api.py`, MLflow configuration and logging, Section 8 |
 
 **Utemuratova Zhaniya** built the baseline. She chose the Sephora dataset and wrote the loading and cleaning code, including the memory-saving column selection, deduplication, label creation and the product join. She found that `primary_category` is constant and replaced it with `secondary_category`. She built the features (word TF-IDF, one-hot encoding, log price, review length) and excluded the leakage fields. She wrote the first training pipeline: the stratified split, the candidate models, the `GridSearchCV` tuning and the model selection by validation PR-AUC. This produced the version 1 result (test PR-AUC 0.9956, F1 0.9659).
 
-**Sekenova Balym** developed version 2 and the analysis. She added character n-grams, the validation-tuned threshold, the model card and the run logging, which gave test PR-AUC 0.9958 and F1 0.9733. She wrote the error analysis (4.39% test error, broken down by review length, subcategory and skin type) and the ablation script that answers RQ1-RQ3. She built the ingredient recommender and the seven tests, and designed the project architecture, including the model version registry and a single preprocessing definition shared by training and inference. She maintained the GitHub repository (all commits, merging the team's work, resolving version conflicts) and wrote the README and the draft of this report.
+**Sekenova Balym** developed versions 2 and 3 and the analysis. She added character n-grams and the validation-tuned threshold to version 2, which gave test PR-AUC 0.9958 and F1 0.9733. She added the two structural features and the ComplementNB and decision-tree candidates for version 3; on the test set version 3 does not improve on version 2 (PR-AUC 0.9958, F1 0.9732). She ran the full training of versions 1, 2 and 3 on her own computer and produced the MLflow runs. She wrote the error analysis (4.39% and 4.40% test error, broken down by review length, subcategory and skin type), the ablation script that answers RQ1-RQ3, the extra analysis, the ingredient recommender and the seven tests. She designed the project architecture, including the model version registry and one preprocessing definition shared by training and inference, fixed the version 1 prediction path, maintained the GitHub repository and wrote the README and this report.
 
-**Yermek Daryn** built the serving layer and ran the training. He created the Streamlit demo with its two tabs, the model version selector and the v1 vs v2 comparison, and set up the FastAPI service (`/health`, `/versions`, `/predict`, `/similar`). He deployed the app to Streamlit Cloud and fixed two deployment errors: the missing `available_versions` function in the cloud copy of `predict.py`, and the `KeyError: 'primary_category'` caused by mismatched versions of `features.py` and `predict.py`. He ran the full training of both versions on his own machine; the logs and saved models come from these runs.
+**Yermek Daryn** built the serving and presentation layer. He created the Streamlit demo with its two tabs, the model version selector and the comparison table, and the FastAPI service (`/health`, `/versions`, `/predict`, `/similar`). He set up MLflow experiment tracking and logging, deployed the app to Streamlit Community Cloud and handled the deployment errors: the missing `available_versions` function in the cloud copy of `predict.py`, and the `KeyError: 'primary_category'` caused by mismatched versions of `features.py` and `predict.py`.
 
-Key decisions were made jointly: the choice of task and dataset, the design of version 2, and the interpretation of the results.
+Key decisions were made jointly: the choice of task and dataset, the design of versions 2 and 3, the interpretation of the results, and the selection of the demo examples.
 
 ---
 

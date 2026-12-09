@@ -296,7 +296,7 @@ Two patterns need care. Reviewers often write their star rating in the text, so 
 ```
 final-project/
 ├── README.md                # this file
-├── CONTRIBUTIONS.md         # contribution of each team member
+├── report/CONTRIBUTIONS.md  # contribution of each team member
 ├── requirements.txt
 ├── .gitignore
 ├── data/
@@ -431,4 +431,4 @@ streamlit run app/streamlit_app.py
 
 ## 11. Contributions
 
-See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+See [CONTRIBUTIONS.md](report/CONTRIBUTIONS.md).
